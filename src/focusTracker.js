@@ -32,13 +32,20 @@ export class FocusTracker {
         "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.8/wasm"
       );
 
-      this.faceLandmarker = await FaceLandmarker.createFromModelPath(
+      this.faceLandmarker = await FaceLandmarker.createFromOptions(
         vision,
-        "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+        {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+            delegate: "GPU"
+          },
+          runningMode: "VIDEO",
+          numFaces: 1
+        }
       );
 
       this.isInitialized = true;
-      console.log("MediaPipe Face Landmarker initialized successfully.");
+      console.log("MediaPipe Face Landmarker initialized successfully with runningMode: VIDEO.");
     } catch (err) {
       console.error("Failed to initialize MediaPipe Face Landmarker:", err);
       throw err;
@@ -56,7 +63,15 @@ export class FocusTracker {
     this.videoElement = videoElement || document.createElement('video');
     this.videoElement.setAttribute('autoplay', '');
     this.videoElement.setAttribute('playsinline', '');
-    this.videoElement.style.display = 'none';
+    this.videoElement.setAttribute('muted', '');
+    
+    // Style video to be invisible but active in layout (avoid display: none)
+    this.videoElement.style.position = 'absolute';
+    this.videoElement.style.width = '1px';
+    this.videoElement.style.height = '1px';
+    this.videoElement.style.opacity = '0.01';
+    this.videoElement.style.pointerEvents = 'none';
+    this.videoElement.style.display = 'block';
 
     // Request camera permission and start streaming
     try {
@@ -66,13 +81,17 @@ export class FocusTracker {
       });
       this.videoElement.srcObject = this.stream;
       
-      // Wait for video to be ready
-      await new Promise((resolve) => {
-        this.videoElement.onloadedmetadata = () => {
-          this.videoElement.play();
-          resolve();
-        };
-      });
+      // Wait for video to be ready and eliminate metadata load race condition
+      if (this.videoElement.readyState >= 1) { // HAVE_METADATA
+        await this.videoElement.play();
+      } else {
+        await new Promise((resolve) => {
+          this.videoElement.onloadedmetadata = async () => {
+            await this.videoElement.play();
+            resolve();
+          };
+        });
+      }
 
       // Start the 1-second interval loop
       this.intervalId = setInterval(() => this.processFrame(), 1000);
@@ -102,7 +121,14 @@ export class FocusTracker {
 
   // Process a single video frame
   processFrame() {
-    if (!this.faceLandmarker || !this.videoElement || this.videoElement.paused) return;
+    if (!this.faceLandmarker || !this.videoElement) return;
+
+    if (this.videoElement.paused || this.videoElement.ended) {
+      this.videoElement.play().catch(err => console.warn("Video playback was paused, trying to resume:", err));
+      return;
+    }
+
+    if (this.videoElement.readyState < 2) return; // HAVE_CURRENT_DATA
 
     try {
       const timestamp = performance.now();

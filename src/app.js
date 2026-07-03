@@ -69,6 +69,7 @@ const startSessionBtn = document.getElementById('start-session-btn');
 const dashboard = document.getElementById('dashboard');
 const webcamVideo = document.getElementById('webcam-video');
 const webcamPlaceholder = document.getElementById('webcam-placeholder');
+const webcamScanning = document.getElementById('webcam-scanning');
 const toggleCameraBtn = document.getElementById('toggle-camera-btn');
 const simulateDistractionBtn = document.getElementById('simulate-distraction-btn');
 const focusStatusBadge = document.getElementById('focus-status');
@@ -153,6 +154,7 @@ async function toggleCamera() {
       
       webcamVideo.style.display = 'block';
       webcamPlaceholder.style.display = 'none';
+      webcamScanning.style.display = 'flex';
       debugOverlay.style.display = 'flex';
       
       toggleCameraBtn.textContent = 'Disable Camera';
@@ -173,6 +175,7 @@ function stopCamera() {
   tracker.stop();
   webcamVideo.style.display = 'none';
   webcamPlaceholder.style.display = 'flex';
+  webcamScanning.style.display = 'none';
   debugOverlay.style.display = 'none';
   toggleCameraBtn.textContent = 'Enable Camera';
   isCameraEnabled = false;
