@@ -198,32 +198,36 @@ function setupEventListeners() {
     }
   });
 
-  // PDF Upload Event Listeners
-  pdfFileInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (file) handlePdfUpload(file);
-  });
+  // PDF Upload Event Listeners (Safe guard)
+  if (pdfFileInput && pdfDropzone && pdfStatusText) {
+    pdfFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) handlePdfUpload(file);
+    });
 
-  // Drag and drop styles & drop handling
-  pdfDropzone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    pdfDropzone.classList.add('dragover');
-  });
+    // Drag and drop styles & drop handling
+    pdfDropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      pdfDropzone.classList.add('dragover');
+    });
 
-  pdfDropzone.addEventListener('dragleave', () => {
-    pdfDropzone.classList.remove('dragover');
-  });
+    pdfDropzone.addEventListener('dragleave', () => {
+      pdfDropzone.classList.remove('dragover');
+    });
 
-  pdfDropzone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    pdfDropzone.classList.remove('dragover');
-    const file = e.dataTransfer.files[0];
-    if (file && file.type === 'application/pdf') {
-      handlePdfUpload(file);
-    } else {
-      alert('Please upload a valid PDF file.');
-    }
-  });
+    pdfDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      pdfDropzone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) {
+        handlePdfUpload(file);
+      } else {
+        alert('Please upload a valid PDF study document.');
+      }
+    });
+  } else {
+    console.error("PDF upload elements were not found in the DOM.");
+  }
 }
 
 function showPanel(panel) {
@@ -671,14 +675,17 @@ function renderAnalytics() {
 async function handlePdfUpload(file) {
   if (!file) return;
 
-  pdfStatusText.textContent = `Reading "${file.name}"...`;
-  pdfDropzone.style.pointerEvents = 'none';
+  if (pdfStatusText) pdfStatusText.textContent = `Reading "${file.name}"...`;
+  if (pdfDropzone) pdfDropzone.style.pointerEvents = 'none';
 
   const reader = new FileReader();
   reader.onload = async (e) => {
     const arrayBuffer = e.target.result;
     try {
-      const text = await extractTextFromPdf(arrayBuffer);
+      const text = await extractTextFromPdf(arrayBuffer, (pageNumber, totalPages) => {
+        if (pdfStatusText) pdfStatusText.textContent = `Parsing page ${pageNumber} of ${totalPages}...`;
+      });
+      
       if (!text || text.trim().length === 0) {
         throw new Error("No text content could be extracted from this PDF. It might be scanned/image-only or protected.");
       }
@@ -695,39 +702,60 @@ async function handlePdfUpload(file) {
         studyTopicInput.value = cleanTopicName.charAt(0).toUpperCase() + cleanTopicName.slice(1);
       }
 
-      pdfStatusText.textContent = `Loaded PDF: "${file.name}" (${text.length.toLocaleString()} characters)`;
+      if (pdfStatusText) pdfStatusText.textContent = `Loaded PDF: "${file.name}" (${text.length.toLocaleString()} characters)`;
     } catch (err) {
       console.error("PDF Parsing error:", err);
       alert(`Failed to parse PDF: ${err.message}`);
-      pdfStatusText.textContent = 'Or upload / drag & drop a PDF study document';
+      if (pdfStatusText) pdfStatusText.textContent = 'Or upload / drag & drop a PDF study document';
     } finally {
-      pdfDropzone.style.pointerEvents = 'auto';
-      pdfFileInput.value = ''; // Reset file input
+      if (pdfDropzone) pdfDropzone.style.pointerEvents = 'auto';
+      if (pdfFileInput) pdfFileInput.value = ''; // Reset file input
     }
   };
 
   reader.onerror = () => {
     alert("Error reading file.");
-    pdfStatusText.textContent = 'Or upload / drag & drop a PDF study document';
-    pdfDropzone.style.pointerEvents = 'auto';
+    if (pdfStatusText) pdfStatusText.textContent = 'Or upload / drag & drop a PDF study document';
+    if (pdfDropzone) pdfDropzone.style.pointerEvents = 'auto';
   };
 
   reader.readAsArrayBuffer(file);
 }
 
-async function extractTextFromPdf(arrayBuffer) {
+// Variable to store worker URL blob to avoid refetching it
+let workerBlobUrl = null;
+
+async function extractTextFromPdf(arrayBuffer, progressCallback) {
   const pdfjsLib = window['pdfjs-dist/build/pdf'] || window.pdfjsLib;
   if (!pdfjsLib) {
     throw new Error("PDF.js library failed to load. Please check your internet connection.");
   }
   
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+  // CORS bypass for loading Web Worker script from CDN origin
+  if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+    if (workerBlobUrl) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = workerBlobUrl;
+    } else {
+      try {
+        const workerUrl = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+        const response = await fetch(workerUrl);
+        const workerCode = await response.text();
+        const blob = new Blob([workerCode], { type: 'application/javascript' });
+        workerBlobUrl = URL.createObjectURL(blob);
+        pdfjsLib.GlobalWorkerOptions.workerSrc = workerBlobUrl;
+      } catch (workerErr) {
+        console.warn("Failed to create worker Blob proxy, falling back to main-thread fake worker:", workerErr);
+        // Leaving workerSrc empty will make PDF.js fallback to the fake worker
+      }
+    }
+  }
 
   const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
   const pdf = await loadingTask.promise;
   let extractedText = '';
 
   for (let i = 1; i <= pdf.numPages; i++) {
+    if (progressCallback) progressCallback(i, pdf.numPages);
     const page = await pdf.getPage(i);
     const textContent = await page.getTextContent();
     const pageText = textContent.items.map(item => item.str).join(' ');
