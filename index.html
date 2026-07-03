@@ -14,77 +14,304 @@
         <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
         <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
       </svg>
-      StudyBuddy
+      StudyBuddy <span class="badge">AI Agent</span>
     </div>
     <ul class="nav-links">
-      <li><a href="#dashboard">Dashboard</a></li>
-      <li><a href="#quizzes">Quizzes</a></li>
-      <li><a href="#analytics">Analytics</a></li>
+      <li><a href="#" id="nav-home">Home</a></li>
+      <li><a href="#" id="nav-analytics">Analytics</a></li>
+      <li>
+        <button id="open-settings-btn" class="settings-btn" title="API Key Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          Settings
+        </button>
+      </li>
     </ul>
   </header>
 
   <main class="container">
-    <section class="hero-section">
-      <h1 class="hero-title">Stay Focused. Study Smarter.</h1>
-      <p class="hero-subtitle">Study Buddy uses smart webcam-based tracking to detect when you are distracted, gently bringing you back to focus and adapting quizzes to your attention level.</p>
-      <button id="start-session-btn" class="btn btn-primary">Start Focus Session</button>
+    
+    <!-- SECTION 1: Setup Panel -->
+    <section id="setup-panel" class="card fade-in">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <h2 class="section-title">Prepare Your Study Session</h2>
+        <p class="section-subtitle">Paste your notes, select the topic, and configure your tracking preferences.</p>
+      </div>
+
+      <form id="setup-form" class="setup-form">
+        <div class="form-group">
+          <label for="study-topic">Study Topic</label>
+          <input type="text" id="study-topic" placeholder="e.g. JavaScript Closures, European History, Linear Algebra..." required>
+        </div>
+
+        <div class="form-group">
+          <label for="study-notes">Paste Study Notes / Material</label>
+          <textarea id="study-notes" rows="10" placeholder="Paste textbook sections, definitions, or bulleted study notes here. The AI Agent will generate a customized adaptive quiz based on this text..." required></textarea>
+        </div>
+
+        <div class="form-actions" style="margin-top: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+          <button type="submit" id="start-session-submit-btn" class="btn btn-primary" style="flex: 2;">
+            Start Session & Generate Quiz
+          </button>
+        </div>
+      </form>
     </section>
 
-    <div id="dashboard" class="dashboard-grid" style="display: none;">
+    <!-- SECTION 2: Active Session Dashboard -->
+    <div id="session-dashboard" class="dashboard-grid" style="display: none;">
+      
       <!-- Webcam Tracking Panel -->
-      <section class="card">
-        <h2 style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
-          Focus Tracking
-          <span id="focus-status" class="status-badge status-active">Active</span>
-        </h2>
-        <div class="webcam-container">
-          <div class="webcam-feed">
-            <video id="webcam-video" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover; display: none;"></video>
-            <div id="webcam-placeholder" class="webcam-placeholder">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                <circle cx="12" cy="13" r="4"></circle>
-              </svg>
-              <span>Webcam feed will appear here</span>
+      <section class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <h2 style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+            Focus Tracker
+            <span id="focus-status" class="status-badge status-active">Active</span>
+          </h2>
+          <div class="webcam-container">
+            <div class="webcam-feed">
+              <video id="webcam-video" autoplay playsinline style="display: none;"></video>
+              <div id="webcam-placeholder" class="webcam-placeholder">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                <span>Webcam feed will appear here</span>
+              </div>
+              <!-- Scanner Visual Indicator -->
+              <div id="webcam-scanning" class="webcam-scanning" style="display: none;">
+                <div class="scanner-ring"></div>
+                <span>AI Focus Scanner Active</span>
+              </div>
+              <!-- Debug Overlay -->
+              <div id="debug-overlay" class="debug-overlay" style="display: none;">
+                <div class="debug-metric">Focus Score: <span id="debug-focus-score" class="debug-value">--</span></div>
+                <div class="debug-metric">Face Present: <span id="debug-face-present" class="debug-value">--</span></div>
+                <div class="debug-metric">EAR: <span id="debug-ear" class="debug-value">--</span></div>
+                <div class="debug-metric">Yaw: <span id="debug-yaw" class="debug-value">--</span>&deg;</div>
+                <div class="debug-metric">Pitch: <span id="debug-pitch" class="debug-value">--</span>&deg;</div>
+              </div>
             </div>
-            <!-- Scanner Visual Indicator -->
-            <div id="webcam-scanning" class="webcam-scanning" style="display: none;">
-              <div class="scanner-ring"></div>
-              <span>AI Focus Scanner Active</span>
-            </div>
-            <!-- Debug Overlay -->
-            <div id="debug-overlay" class="debug-overlay">
-              <div class="debug-metric">Focus Score: <span id="debug-focus-score" class="debug-value">--</span></div>
-              <div class="debug-metric">Face Present: <span id="debug-face-present" class="debug-value">--</span></div>
-              <div class="debug-metric">EAR: <span id="debug-ear" class="debug-value">--</span></div>
-              <div class="debug-metric">Yaw: <span id="debug-yaw" class="debug-value">--</span>&deg;</div>
-              <div class="debug-metric">Pitch: <span id="debug-pitch" class="debug-value">--</span>&deg;</div>
+            <div style="display: flex; gap: 1rem; width: 100%;">
+              <button id="toggle-camera-btn" class="btn btn-primary" style="flex: 1;">Enable Camera</button>
+              <button id="simulate-distraction-btn" class="btn btn-primary" style="flex: 1; background: var(--bg-secondary); border: 1px solid var(--border-glass);">Simulate Distraction</button>
             </div>
           </div>
-          <div style="display: flex; gap: 1rem; width: 100%;">
-            <button id="toggle-camera-btn" class="btn btn-primary" style="flex: 1;">Enable Camera</button>
-            <button id="simulate-distraction-btn" class="btn btn-primary" style="flex: 1; background: var(--bg-secondary); border: 1px solid var(--border-glass);">Simulate Distraction</button>
+        </div>
+        
+        <!-- Live Session Information -->
+        <div class="session-info-card" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-glass);">
+          <div class="info-row">
+            <span class="info-label">Topic:</span>
+            <span id="active-topic-name" class="info-val">--</span>
           </div>
+          <div class="info-row">
+            <span class="info-label">Time Elapsed:</span>
+            <span id="active-session-timer" class="info-val">00:00</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Sustained Distracted Time:</span>
+            <span id="distraction-timer-label" class="info-val" style="color: var(--text-secondary);">0 / 20s</span>
+          </div>
+          <button id="finish-session-btn" class="btn btn-danger" style="width: 100%; margin-top: 1.5rem;">
+            Finish Study Session
+          </button>
         </div>
       </section>
 
       <!-- Adaptive Quiz Panel -->
-      <section class="card">
+      <section class="card" style="display: flex; flex-direction: column;">
         <h2 style="margin-bottom: 1.5rem;">Adaptive Quiz</h2>
-        <div id="quiz-box" class="quiz-container">
-          <p id="quiz-question" style="font-size: 1.1rem; font-weight: 500; line-height: 1.4;">Start a session to begin the adaptive quiz!</p>
-          <div id="quiz-options" style="display: flex; flex-direction: column; gap: 0.75rem;">
-            <!-- Options will be populated here -->
+        <div id="quiz-box" class="quiz-container" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <p id="quiz-question" style="font-size: 1.1rem; font-weight: 500; line-height: 1.4; margin-bottom: 1.5rem;">Generating quiz questions from your notes. Please wait...</p>
+            <div id="quiz-options" style="display: flex; flex-direction: column; gap: 0.75rem;">
+              <!-- Options will be populated here -->
+            </div>
           </div>
-          <div id="quiz-feedback" style="display: none; padding: 1rem; border-radius: 8px; font-weight: 500;"></div>
+          <div id="quiz-feedback" style="display: none; padding: 1rem; border-radius: 8px; font-weight: 500; margin-top: 1.5rem;"></div>
         </div>
       </section>
     </div>
+
+    <!-- SECTION 3: Session Summary -->
+    <section id="summary-panel" class="card fade-in" style="display: none;">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <h2 class="section-title">Session Complete! 🎓</h2>
+        <p class="section-subtitle">Here is a review of your study session and attention analytics.</p>
+      </div>
+
+      <div class="summary-grid">
+        <!-- Average Focus Chart Widget -->
+        <div class="summary-metric-card">
+          <div class="metric-circle">
+            <span id="summary-avg-focus">0%</span>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">Avg Focus</span>
+          </div>
+          <h3>Focus Performance</h3>
+          <p id="summary-focus-feedback" style="color: var(--text-secondary); text-align: center; font-size: 0.95rem; margin-top: 0.5rem;"></p>
+        </div>
+
+        <!-- Quiz Accuracy Widget -->
+        <div class="summary-metric-card">
+          <div class="metric-circle" style="border-color: var(--accent-secondary);">
+            <span id="summary-accuracy">0%</span>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">Accuracy</span>
+          </div>
+          <h3>Quiz Score</h3>
+          <p id="summary-score-feedback" style="color: var(--text-secondary); text-align: center; font-size: 0.95rem; margin-top: 0.5rem;"></p>
+        </div>
+      </div>
+
+      <!-- Specific Insights -->
+      <div class="card" style="background: rgba(255, 255, 255, 0.02); border-color: var(--border-glass); margin-top: 2rem; padding: 1.5rem;">
+        <h3 style="margin-bottom: 1rem; color: var(--accent-primary);">AI Session Insights</h3>
+        <div class="insight-row">
+          <span class="insight-label">Lowest Focus Question:</span>
+          <p id="summary-lowest-focus-q" class="insight-value" style="font-style: italic; color: var(--text-secondary);">None</p>
+        </div>
+        <div class="insight-row" style="margin-top: 1rem;">
+          <span class="insight-label">Personalized Review Suggestion:</span>
+          <p id="summary-review-suggestion" class="insight-value" style="color: var(--text-secondary);">You kept excellent focus! Review your notes occasionally to commit them to long-term memory.</p>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+        <button id="summary-back-home" class="btn btn-primary" style="flex: 1;">Study Another Topic</button>
+        <button id="summary-check-history" class="btn btn-primary" style="flex: 1; background: var(--bg-secondary); border: 1px solid var(--border-glass);">View Analytics History</button>
+      </div>
+    </section>
+
+    <!-- SECTION 4: Analytics History Dashboard -->
+    <section id="history-panel" class="card fade-in" style="display: none;">
+      <div style="text-align: center; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div style="text-align: left;">
+          <h2 class="section-title">Focus & Learning History</h2>
+          <p class="section-subtitle">Aggregate data compiled across all study sessions.</p>
+        </div>
+        <button id="clear-history-btn" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Clear All History</button>
+      </div>
+
+      <div id="history-empty" style="text-align: center; padding: 3rem; color: var(--text-secondary);">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 1rem; opacity: 0.5;">
+          <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <p>No study sessions recorded yet. Finish a session to see your long-term focus trends!</p>
+      </div>
+
+      <div id="history-stats" style="display: none;">
+        <div class="summary-grid" style="margin-bottom: 2rem;">
+          <div class="summary-metric-card" style="padding: 1.5rem;">
+            <span id="history-overall-sessions" style="font-size: 2.5rem; font-weight: 700; color: var(--accent-primary);">0</span>
+            <h3>Total Sessions</h3>
+          </div>
+          <div class="summary-metric-card" style="padding: 1.5rem;">
+            <span id="history-overall-focus" style="font-size: 2.5rem; font-weight: 700; color: var(--success);">0%</span>
+            <h3>Avg Focus Score</h3>
+          </div>
+          <div class="summary-metric-card" style="padding: 1.5rem;">
+            <span id="history-overall-accuracy" style="font-size: 2.5rem; font-weight: 700; color: var(--accent-secondary);">0%</span>
+            <h3>Avg Quiz Accuracy</h3>
+          </div>
+        </div>
+
+        <!-- Cross-session comparative insight -->
+        <div id="history-cross-insight" class="card" style="background: rgba(99, 102, 241, 0.05); border-color: rgba(99, 102, 241, 0.2); padding: 1.5rem; margin-bottom: 2rem;">
+          <h3 style="margin-bottom: 0.5rem; color: var(--accent-primary);">Subject focus comparisons</h3>
+          <p id="history-comparison-text" style="color: var(--text-secondary); line-height: 1.4;"></p>
+        </div>
+
+        <!-- Topic Breakdown Table -->
+        <h3 style="margin-bottom: 1rem;">Performance by Topic</h3>
+        <div style="overflow-x: auto; background: var(--bg-glass); border: 1px solid var(--border-glass); border-radius: 8px;">
+          <table class="history-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--border-glass); background: rgba(255, 255, 255, 0.02);">
+                <th style="padding: 1rem;">Topic</th>
+                <th style="padding: 1rem;">Average Focus</th>
+                <th style="padding: 1rem;">Quiz Accuracy</th>
+                <th style="padding: 1rem;">Questions Answered</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top: 2rem;">
+        <button id="history-back-home" class="btn btn-primary" style="width: 100%;">Back to Main Menu</button>
+      </div>
+    </section>
+
   </main>
 
-  <footer>
-    <p>&copy; 2026 Study Buddy Tracker. Powered by Vanilla JS.</p>
-  </footer>
+  <!-- PRIVACY FOOTER BANNER -->
+  <div class="privacy-banner">
+    <div style="display: flex; align-items: center; gap: 0.5rem; justify-content: center;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--success); flex-shrink: 0;">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+      <span><strong>Privacy First:</strong> Webcam face tracking is computed 100% locally in your browser via MediaPipe. No video or biometric data is ever sent to a server. API keys are stored client-side in your local storage.</span>
+    </div>
+  </div>
+
+  <!-- DIALOG: Settings Modal (API Keys) -->
+  <dialog id="settings-dialog" class="modal-dialog">
+    <div class="modal-content">
+      <h2 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.5rem;">API Settings</h2>
+      
+      <form id="settings-form">
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label for="provider-select">AI Model Provider</label>
+          <select id="provider-select" style="width: 100%; padding: 0.75rem; background: var(--bg-secondary); border: 1px solid var(--border-glass); border-radius: 8px; color: var(--text-primary); outline: none;">
+            <option value="gemini">Google Gemini (Recommended for zero-setup browser calls)</option>
+            <option value="anthropic">Anthropic Claude (Requires CORS bypass configurations)</option>
+          </select>
+        </div>
+
+        <div id="gemini-key-container" class="form-group" style="margin-bottom: 1.25rem;">
+          <label for="gemini-key">Google Gemini API Key</label>
+          <input type="password" id="gemini-key" placeholder="Enter Gemini API Key..." style="width: 100%;">
+          <span style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; display: block;">You can get a free key from Google AI Studio. Direct browser calling is fully supported.</span>
+        </div>
+
+        <div id="anthropic-key-container" class="form-group" style="margin-bottom: 1.25rem; display: none;">
+          <label for="anthropic-key">Anthropic Claude API Key</label>
+          <input type="password" id="anthropic-key" placeholder="Enter Anthropic API Key..." style="width: 100%;">
+          <span style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; display: block;">NOTE: Anthropic CORS security policies block direct web requests. You may need a local CORS proxy or browser plugin.</span>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+          <button type="submit" class="btn btn-primary" style="flex: 1;">Save Settings</button>
+          <button type="button" id="close-settings-btn" class="btn" style="flex: 1; background: var(--bg-secondary); border: 1px solid var(--border-glass); color: var(--text-primary);">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- DIALOG: Sustained Distraction Intervention Modal -->
+  <dialog id="distraction-dialog" class="modal-dialog" style="max-width: 450px;">
+    <div class="modal-content" style="text-align: center;">
+      <div style="background: rgba(245, 158, 11, 0.1); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem auto; border: 2px solid var(--warning);">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <h2 style="margin-bottom: 0.5rem;">Take a deep breath! 🧘</h2>
+      <p style="color: var(--text-secondary); line-height: 1.5; margin-bottom: 1.5rem;">We noticed that your focus score has been low for the last 20 seconds. It's okay! Take a quick stretch or a sip of water.</p>
+      
+      <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <button id="resume-quiz-normal-btn" class="btn btn-primary">Resume Session</button>
+        <button id="resume-quiz-easy-btn" class="btn btn-primary" style="background: var(--accent-secondary); box-shadow: 0 4px 14px rgba(168, 85, 247, 0.4);">Give me a simpler review question</button>
+      </div>
+    </div>
+  </dialog>
 
   <script type="module" src="src/app.js"></script>
 </body>
