@@ -129,7 +129,12 @@ ${notes}`;
       throw new Error("Empty response received from Gemini API.");
     }
 
-    return JSON.parse(textContent.trim());
+    try {
+      return JSON.parse(textContent.trim());
+    } catch (parseErr) {
+      console.error('Gemini JSON parse error:', textContent);
+      throw new Error('The AI returned an invalid response format. Please try again — this occasionally happens with generative models.');
+    }
   }
 
   // Call Anthropic API (Note: might require a CORS bypass or proxy local configurations)
@@ -164,7 +169,12 @@ ${notes}`;
       const contentText = data.content?.[0]?.text;
       if (!contentText) throw new Error("Empty response received from Anthropic.");
 
-      return JSON.parse(contentText.trim());
+      try {
+        return JSON.parse(contentText.trim());
+      } catch (parseErr) {
+        console.error('Anthropic JSON parse error:', contentText);
+        throw new Error('The AI returned an invalid response format. Please try again — this occasionally happens with generative models.');
+      }
     } catch (err) {
       if (err.message.includes('Failed to fetch') || err.name === 'TypeError') {
         throw new Error("Anthropic API call failed due to CORS restrictions. Modern browsers block direct client-side calls to Claude API. Please use Google Gemini in Settings for a seamless client-side experience, or run the browser with web security disabled.");

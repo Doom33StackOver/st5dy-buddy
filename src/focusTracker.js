@@ -65,11 +65,11 @@ export class FocusTracker {
     this.videoElement.setAttribute('playsinline', '');
     this.videoElement.setAttribute('muted', '');
     
-    // Style video to be invisible but active in layout (avoid display: none)
-    this.videoElement.style.position = 'absolute';
-    this.videoElement.style.width = '1px';
-    this.videoElement.style.height = '1px';
-    this.videoElement.style.opacity = '0.01';
+    // Style video to fill its container while remaining active for processing
+    this.videoElement.style.width = '100%';
+    this.videoElement.style.height = '100%';
+    this.videoElement.style.objectFit = 'cover';
+    this.videoElement.style.borderRadius = '12px';
     this.videoElement.style.pointerEvents = 'none';
     this.videoElement.style.display = 'block';
 

@@ -69,6 +69,13 @@
             Focus Tracker
             <span id="focus-status" class="status-badge status-active">Active</span>
           </h2>
+          <!-- Live Focus Score Ring -->
+          <div id="live-score-display" class="live-score-display">
+            <div id="live-score-ring" class="live-score-ring">
+              <span id="live-score-value" class="live-score-number">--</span>
+            </div>
+            <span class="live-score-label">Focus Score</span>
+          </div>
           <div class="webcam-container">
             <div class="webcam-feed">
               <video id="webcam-video" autoplay playsinline style="display: none;"></video>
@@ -123,6 +130,10 @@
       <!-- Adaptive Quiz Panel -->
       <section class="card" style="display: flex; flex-direction: column;">
         <h2 style="margin-bottom: 1.5rem;">Adaptive Quiz</h2>
+        <!-- Quiz Progress Bar -->
+        <div id="quiz-progress-bar" class="quiz-progress-bar">
+          <div id="quiz-progress-fill" class="quiz-progress-fill"></div>
+        </div>
         <div id="quiz-box" class="quiz-container" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <p id="quiz-question" style="font-size: 1.1rem; font-weight: 500; line-height: 1.4; margin-bottom: 1.5rem;">Generating quiz questions from your notes. Please wait...</p>
