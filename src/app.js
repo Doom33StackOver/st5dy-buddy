@@ -1,4 +1,5 @@
 // Study Buddy Tracker Application Logic
+import { FocusTracker } from './focusTracker.js';
 
 // Mock quiz data with varying difficulty levels
 const QUIZ_QUESTIONS = {
@@ -57,8 +58,11 @@ let isSessionActive = false;
 let isCameraEnabled = false;
 let isFocused = true;
 let currentQuestionIndex = 0;
-let quizState = 'focused'; // 'focused' or 'distracted' (easier questions to re-engage)
-let stream = null;
+let quizState = 'focused'; // 'focused' or 'distracted'
+let focusScore = 100;
+
+// Focus Tracker Instance
+const tracker = new FocusTracker();
 
 // DOM Elements
 const startSessionBtn = document.getElementById('start-session-btn');
@@ -71,6 +75,14 @@ const focusStatusBadge = document.getElementById('focus-status');
 const quizQuestion = document.getElementById('quiz-question');
 const quizOptionsContainer = document.getElementById('quiz-options');
 const quizFeedback = document.getElementById('quiz-feedback');
+
+// Debug Overlay Elements
+const debugOverlay = document.getElementById('debug-overlay');
+const debugFocusScore = document.getElementById('debug-focus-score');
+const debugFacePresent = document.getElementById('debug-face-present');
+const debugEar = document.getElementById('debug-ear');
+const debugYaw = document.getElementById('debug-yaw');
+const debugPitch = document.getElementById('debug-pitch');
 
 // Initialize event listeners
 startSessionBtn.addEventListener('click', startFocusSession);
@@ -86,19 +98,71 @@ function startFocusSession() {
   loadQuestion();
 }
 
+// Update the focus status visual state and adapt the quiz
+function updateFocusState(newFocusedState) {
+  if (isFocused === newFocusedState) return;
+  isFocused = newFocusedState;
+
+  if (isFocused) {
+    focusStatusBadge.textContent = 'Active';
+    focusStatusBadge.className = 'status-badge status-active';
+    quizState = 'focused';
+    currentQuestionIndex = 0;
+    loadQuestion();
+  } else {
+    focusStatusBadge.textContent = 'Distracted';
+    focusStatusBadge.className = 'status-badge status-distracted';
+    quizState = 'distracted';
+    currentQuestionIndex = 0;
+    loadQuestion();
+    
+    // Alert the user to help them re-focus
+    alert('Distraction detected! We have switched you to lighter review questions to help you re-engage.');
+  }
+}
+
+// Set up focus tracker callback
+tracker.onFocusUpdate((score, debugData) => {
+  focusScore = score;
+  
+  // Update Debug Overlay UI
+  debugFocusScore.textContent = score;
+  debugFacePresent.textContent = debugData.facePresent ? "YES" : "NO";
+  debugEar.textContent = debugData.ear;
+  debugYaw.textContent = debugData.yaw;
+  debugPitch.textContent = debugData.pitch;
+
+  // Change style based on focus state
+  if (score < 50) {
+    debugFocusScore.style.color = 'var(--danger)';
+    updateFocusState(false);
+  } else {
+    debugFocusScore.style.color = 'var(--success)';
+    updateFocusState(true);
+  }
+});
+
 // Toggle webcam stream
 async function toggleCamera() {
   if (!isCameraEnabled) {
+    toggleCameraBtn.textContent = 'Initializing Camera...';
+    toggleCameraBtn.style.pointerEvents = 'none';
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-      webcamVideo.srcObject = stream;
+      // Start tracking
+      await tracker.start(webcamVideo);
+      
       webcamVideo.style.display = 'block';
       webcamPlaceholder.style.display = 'none';
+      debugOverlay.style.display = 'flex';
+      
       toggleCameraBtn.textContent = 'Disable Camera';
+      toggleCameraBtn.style.pointerEvents = 'auto';
       isCameraEnabled = true;
     } catch (err) {
-      console.error('Error accessing webcam:', err);
+      console.error('Error starting focus tracker camera:', err);
       alert('Could not access webcam. Using simulated focus tracking instead.');
+      toggleCameraBtn.textContent = 'Enable Camera';
+      toggleCameraBtn.style.pointerEvents = 'auto';
     }
   } else {
     stopCamera();
@@ -106,35 +170,28 @@ async function toggleCamera() {
 }
 
 function stopCamera() {
-  if (stream) {
-    stream.getTracks().forEach(track => track.stop());
-  }
-  webcamVideo.srcObject = null;
+  tracker.stop();
   webcamVideo.style.display = 'none';
   webcamPlaceholder.style.display = 'flex';
+  debugOverlay.style.display = 'none';
   toggleCameraBtn.textContent = 'Enable Camera';
   isCameraEnabled = false;
+  
+  // Reset overlay fields
+  debugFocusScore.textContent = '--';
+  debugFacePresent.textContent = '--';
+  debugEar.textContent = '--';
+  debugYaw.textContent = '--';
+  debugPitch.textContent = '--';
 }
 
-// Simulate focus/distraction state change
+// Simulate focus/distraction state change (used for testing/fallback)
 function toggleDistractionSimulation() {
-  isFocused = !isFocused;
-  if (isFocused) {
-    focusStatusBadge.textContent = 'Active';
-    focusStatusBadge.className = 'status-badge status-active';
-    simulateDistractionBtn.textContent = 'Simulate Distraction';
-    quizState = 'focused';
-  } else {
-    focusStatusBadge.textContent = 'Distracted';
-    focusStatusBadge.className = 'status-badge status-distracted';
-    simulateDistractionBtn.textContent = 'Simulate Focus';
-    quizState = 'distracted';
-    currentQuestionIndex = 0; // Reset index for distracted subset
-    loadQuestion();
-    
-    // Play alert sound or visual prompt
-    alert('Distraction detected! We have switched you to lighter review questions to help you re-engage.');
+  if (isCameraEnabled) {
+    alert("Camera is active! Disable the camera first to simulate manually.");
+    return;
   }
+  updateFocusState(!isFocused);
 }
 
 // Load a question based on current attention/quiz state
