@@ -47,6 +47,10 @@ export class FocusTracker {
 
   // Start the webcam stream and tracking interval
   async start(videoElement) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Webcam access is blocked. Ensure you are accessing the page via http://localhost:8080 or https:// (Secure Context).");
+    }
+
     await this.initialize();
 
     this.videoElement = videoElement || document.createElement('video');

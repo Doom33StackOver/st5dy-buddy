@@ -160,7 +160,7 @@ async function toggleCamera() {
       isCameraEnabled = true;
     } catch (err) {
       console.error('Error starting focus tracker camera:', err);
-      alert('Could not access webcam. Using simulated focus tracking instead.');
+      alert('Could not access webcam: ' + err.message + '\n\nUsing simulated focus tracking instead.');
       toggleCameraBtn.textContent = 'Enable Camera';
       toggleCameraBtn.style.pointerEvents = 'auto';
     }
