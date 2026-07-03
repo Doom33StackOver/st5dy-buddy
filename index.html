@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Study Buddy Tracker - An AI study agent that uses webcam-based focus tracking to detect distraction and adapt quizzes accordingly.">
+  <title>Study Buddy Tracker - AI Focus Companion</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+      </svg>
+      StudyBuddy
+    </div>
+    <ul class="nav-links">
+      <li><a href="#dashboard">Dashboard</a></li>
+      <li><a href="#quizzes">Quizzes</a></li>
+      <li><a href="#analytics">Analytics</a></li>
+    </ul>
+  </header>
+
+  <main class="container">
+    <section class="hero-section">
+      <h1 class="hero-title">Stay Focused. Study Smarter.</h1>
+      <p class="hero-subtitle">Study Buddy uses smart webcam-based tracking to detect when you are distracted, gently bringing you back to focus and adapting quizzes to your attention level.</p>
+      <button id="start-session-btn" class="btn btn-primary">Start Focus Session</button>
+    </section>
+
+    <div id="dashboard" class="dashboard-grid" style="display: none;">
+      <!-- Webcam Tracking Panel -->
+      <section class="card">
+        <h2 style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+          Focus Tracking
+          <span id="focus-status" class="status-badge status-active">Active</span>
+        </h2>
+        <div class="webcam-container">
+          <div class="webcam-feed">
+            <video id="webcam-video" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover; display: none;"></video>
+            <div id="webcam-placeholder" class="webcam-placeholder">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span>Webcam feed will appear here</span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 1rem; width: 100%;">
+            <button id="toggle-camera-btn" class="btn btn-primary" style="flex: 1;">Enable Camera</button>
+            <button id="simulate-distraction-btn" class="btn btn-primary" style="flex: 1; background: var(--bg-secondary); border: 1px solid var(--border-glass);">Simulate Distraction</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Adaptive Quiz Panel -->
+      <section class="card">
+        <h2 style="margin-bottom: 1.5rem;">Adaptive Quiz</h2>
+        <div id="quiz-box" class="quiz-container">
+          <p id="quiz-question" style="font-size: 1.1rem; font-weight: 500; line-height: 1.4;">Start a session to begin the adaptive quiz!</p>
+          <div id="quiz-options" style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <!-- Options will be populated here -->
+          </div>
+          <div id="quiz-feedback" style="display: none; padding: 1rem; border-radius: 8px; font-weight: 500;"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Study Buddy Tracker. Powered by Vanilla JS.</p>
+  </footer>
+
+  <script src="src/app.js"></script>
+</body>
+</html>
