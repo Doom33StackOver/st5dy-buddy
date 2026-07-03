@@ -6,6 +6,8 @@
   <meta name="description" content="Study Buddy Tracker - An AI study agent that uses webcam-based focus tracking to detect distraction and adapt quizzes accordingly.">
   <title>Study Buddy Tracker - AI Focus Companion</title>
   <link rel="stylesheet" href="src/styles.css">
+  <!-- PDF.js client-side parser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
 </head>
 <body>
   <header>
@@ -49,6 +51,20 @@
         <div class="form-group">
           <label for="study-notes">Paste Study Notes / Material</label>
           <textarea id="study-notes" rows="10" placeholder="Paste textbook sections, definitions, or bulleted study notes here. The AI Agent will generate a customized adaptive quiz based on this text..." required></textarea>
+          
+          <!-- PDF Upload Drag & Drop Zone -->
+          <div class="pdf-upload-container" style="margin-top: 0.75rem;">
+            <label id="pdf-dropzone" for="pdf-file-input" class="pdf-upload-label">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-primary); flex-shrink: 0;">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="18" x2="12" y2="12"></line>
+                <polyline points="9 15 12 12 15 15"></polyline>
+              </svg>
+              <span id="pdf-status-text">Or upload / drag & drop a PDF study document</span>
+            </label>
+            <input type="file" id="pdf-file-input" accept="application/pdf" style="display: none;">
+          </div>
         </div>
 
         <div class="form-actions" style="margin-top: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap;">

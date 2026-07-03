@@ -114,6 +114,11 @@ const liveScoreRing = document.getElementById('live-score-ring');
 const quizProgressBar = document.getElementById('quiz-progress-bar');
 const quizProgressFill = document.getElementById('quiz-progress-fill');
 
+// PDF Upload Elements
+const pdfFileInput = document.getElementById('pdf-file-input');
+const pdfDropzone = document.getElementById('pdf-dropzone');
+const pdfStatusText = document.getElementById('pdf-status-text');
+
 // --- INITIALIZATION ---
 window.addEventListener('DOMContentLoaded', () => {
   loadSettings();
@@ -190,6 +195,33 @@ function setupEventListeners() {
     if (confirm('Delete all historical study session data? This cannot be undone.')) {
       agent.clearHistory();
       renderAnalytics();
+    }
+  });
+
+  // PDF Upload Event Listeners
+  pdfFileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) handlePdfUpload(file);
+  });
+
+  // Drag and drop styles & drop handling
+  pdfDropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    pdfDropzone.classList.add('dragover');
+  });
+
+  pdfDropzone.addEventListener('dragleave', () => {
+    pdfDropzone.classList.remove('dragover');
+  });
+
+  pdfDropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    pdfDropzone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') {
+      handlePdfUpload(file);
+    } else {
+      alert('Please upload a valid PDF file.');
     }
   });
 }
@@ -633,4 +665,74 @@ function renderAnalytics() {
     `;
     historyTableBody.appendChild(tr);
   });
+}
+
+// --- PDF INGESTION & TEXT EXTRACTION ---
+async function handlePdfUpload(file) {
+  if (!file) return;
+
+  pdfStatusText.textContent = `Reading "${file.name}"...`;
+  pdfDropzone.style.pointerEvents = 'none';
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const arrayBuffer = e.target.result;
+    try {
+      const text = await extractTextFromPdf(arrayBuffer);
+      if (!text || text.trim().length === 0) {
+        throw new Error("No text content could be extracted from this PDF. It might be scanned/image-only or protected.");
+      }
+
+      studyNotesInput.value = text;
+      
+      // Auto-populate Topic based on clean filename
+      const cleanTopicName = file.name
+        .replace(/\.pdf$/i, '')
+        .replace(/[-_]/g, ' ')
+        .trim();
+      
+      if (!studyTopicInput.value.trim()) {
+        studyTopicInput.value = cleanTopicName.charAt(0).toUpperCase() + cleanTopicName.slice(1);
+      }
+
+      pdfStatusText.textContent = `Loaded PDF: "${file.name}" (${text.length.toLocaleString()} characters)`;
+    } catch (err) {
+      console.error("PDF Parsing error:", err);
+      alert(`Failed to parse PDF: ${err.message}`);
+      pdfStatusText.textContent = 'Or upload / drag & drop a PDF study document';
+    } finally {
+      pdfDropzone.style.pointerEvents = 'auto';
+      pdfFileInput.value = ''; // Reset file input
+    }
+  };
+
+  reader.onerror = () => {
+    alert("Error reading file.");
+    pdfStatusText.textContent = 'Or upload / drag & drop a PDF study document';
+    pdfDropzone.style.pointerEvents = 'auto';
+  };
+
+  reader.readAsArrayBuffer(file);
+}
+
+async function extractTextFromPdf(arrayBuffer) {
+  const pdfjsLib = window['pdfjs-dist/build/pdf'] || window.pdfjsLib;
+  if (!pdfjsLib) {
+    throw new Error("PDF.js library failed to load. Please check your internet connection.");
+  }
+  
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+
+  const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+  const pdf = await loadingTask.promise;
+  let extractedText = '';
+
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const textContent = await page.getTextContent();
+    const pageText = textContent.items.map(item => item.str).join(' ');
+    extractedText += `--- Page ${i} ---\n` + pageText + '\n\n';
+  }
+
+  return extractedText.trim();
 }
