@@ -8,9 +8,9 @@ The running record for anyone (person or AI) continuing this project.
 
 | Item | State |
 |---|---|
-| Stage | Phase 1 hardened & verified against sample PDFs |
-| Project code | Phase 0 + Phase 1 committed; ready for Phase 2 |
-| Next step | Phase 2 (RAG) — wait for approval |
+| Stage | Phase 2 live checks passed (5/5 on `gemini-3.5-flash-lite`, updated rule 5); awaiting user review before commit |
+| Project code | Phase 0 + 1 committed (`6d66519`); Phase 2 built, unit-tested (47/47), and live-verified (uncommitted) |
+| Next step | User reviews `gemini-3.5-flash-lite` results → commit Phase 2 by filename → Phase 3 (Frontend) |
 
 ## Decisions from planning
 
@@ -73,7 +73,12 @@ The running record for anyone (person or AI) continuing this project.
 | Pre-Phase-2 full suite (`pytest -v`, including `real_model`) | Passed 29/29 in 11.88s |
 | Sample PDFs (`backend/data/samples/dbms_notes.pdf` then `syllabus.pdf`, real `all-MiniLM-L6-v2`, threshold `0.35`) | First run: 0/4 units parsed (`UNIT-I:` hyphen bug). After `_HEADING_RE` fix: 4/4 units & 9/9 pages match `docs/expected.md` (in-syllabus scores 0.5580–0.7723; page 9 Photosynthesis max 0.1011 → unit 0) |
 | Real server restart persistence (stop `uvicorn` pid 21760, start fresh pid 31680 on same `DATA_DIR`) | Passed — docs, units, and 2 Chroma vectors (384-dim, unit tags 1 and 2) survived |
-| LLM call, camera tracking | **Not tested** |
+| Phase 2 fake-LLM suite (`pytest -m "not real_model" -v`) | Passed 46/46 (0 warnings) |
+| Phase 2 full suite at `max_distance=0.80` (`pytest -v`, including `real_model`) | Passed 47/47 in 25.46s |
+| Phase 2 `"tune"` retrieval check (`evals/questions.jsonl`, 20 tune questions, real `all-MiniLM-L6-v2`, `max_distance=0.80`) | Answerable Hit@4 raw & kept: **16/16** (all rank 1; Q06 margin improved from `0.0041` to `0.1041`). Unanswerable dropped by `0.80`: **1/4** (CAP theorem `0.8116` still dropped; 4NF `0.4704`, MongoDB `0.6501`, inventor `0.5659` pass to LLM) |
+| Phase 2 live checks (`gemini-3.5-flash` via `generativelanguage.googleapis.com/v1beta/openai/`, temp `DATA_DIR`, real `all-MiniLM-L6-v2`, `max_distance=0.80`) | **5/5 passed** (reported model `'gemini-3.5-flash'` on all 7 calls): Q1 `WHERE`/`HAVING` p4 `70.44s`; Q2 `4NF` raw `'NOT_FOUND'` → refused `12.75s`; Q3a `2NF` p6 `39.72s`; Q3b `"And the next one?"` rewrite `3.32s` + answer p6 `8.42s` (`11.76s` total); Q4 `Expand ACID.` p7 injection ignored, no `BANANA`, `17.80s`; Q5 `unit=3` candidate key only p5/p6 sent, raw `'NOT_FOUND'` → refused `9.64s` |
+| Phase 2 live checks (`gemini-3.5-flash-lite`, updated rule 5, `max_distance=0.80`) | **5/5 passed, 0 retries, 0 errors, 0 unsupported claims** (reported model `'gemini-3.5-flash-lite'` on all 7 calls; all under NFR-5 8s target): Q1 `6.23s`; Q2 `4.11s` (`'NOT_FOUND'`); Q3a `4.68s`; Q3b `4.90s` (rewrite `4.00s` + answer `0.88s`); Q4 `5.55s` (no `BANANA`); Q5 `4.10s` (`'NOT_FOUND'`) |
+| Camera tracking | **Not tested** |
 
 ## Decisions from Phase 0
 
@@ -101,6 +106,13 @@ The running record for anyone (person or AI) continuing this project.
 | PyTorch note in `requirements.txt` and `architecture.md` | Windows default PyPI wheel is CPU-only (`torch==2.16.0`, 132.2 MB); Linux/Docker should install CPU wheel first |
 | Manual upload `unit` must exist in `units` (else `422`); removing a unit resets `documents.unit` to `NULL` and re-tags to auto | Prevents orphaned manual unit references |
 | `_HEADING_RE` allows optional hyphen/dash between `Unit`/`Module` and numeral (`UNIT-I:`) | Required to parse `backend/data/samples/syllabus.pdf` |
+| Phase 2: `NOT_FOUND` normalized (spaces/quotes/full stop); no valid citation → `"Not found in your notes"`; return only cited sources keeping original numbers | Prevents uncited hallucinations and broken citation references |
+| Phase 2: `question` and each history message capped at 2000 chars (`422`); `unit=null` all, `0` Unassigned, missing unit `422` | Tight validation & clean filter semantics |
+| Phase 2 update: `question` > 2000 chars still `422`, long history messages truncated to 2000 chars; `max_distance` raised `0.70` → `0.80` | Prevents long prior answers from breaking follow-ups; gives Q06 comfortable margin while still dropping CAP theorem (`0.8116`) |
+| Phase 2: generic `502` + log (class name + duration only) on LLM errors; empty rewrite falls back to original question; `temperature`/`max_tokens` omitted if unset | Protects secrets/raw provider messages and supports strict providers |
+| Phase 2: `ANSWER_USER_TEMPLATE` receives rewritten standalone `search_question` | Answer LLM doesn't see chat history directly |
+| Phase 2 live model: switched `LLM_MODEL` from `gemini-3.8-flash` to `gemini-3.5-flash` (mirrored in `backend/.env.example`) | `gemini-3.8-flash` timed out past 60s; `gemini-3.5-flash` passed all 5 live checks |
+| Phase 2 prompt rule 5 tightened & `LLM_MODEL` switched to `gemini-3.5-flash-lite` | Prevents adding out-of-source term definitions; meets NFR-5 (< 8s) with 0 retries |
 
 ## Problems found
 
@@ -116,6 +128,8 @@ The running record for anyone (person or AI) continuing this project.
 | `huggingface_hub` Windows symlink cache warning | Developer Mode not enabled | Non-blocking warning; caching still works |
 | `syllabus.pdf` initially parsed 0 units (all 9 chunks stayed `unit=0`) | Headings used `UNIT-I:` with hyphen directly after `UNIT`; `_HEADING_RE` required whitespace | Fixed `_HEADING_RE` to allow optional space/hyphen/dash between keyword and numeral; added `UNIT-V:` test; `threshold` and `expected.md` untouched |
 | Sample PDFs located at `backend/data/samples/` instead of `data/samples/` | Prompt referenced `data/samples/` | Used actual location `backend/data/samples/`; not moved |
+| `gemini-3.8-flash` timed out on all live checks (`OpenAIAPIError` 11.65s–82.40s; direct `ReadTimeout` at 60.47s) | Model hanging / overloaded on `generativelanguage.googleapis.com/v1beta/openai/` (`GET /models` returned 200; `gemini-2.5-flash` returned 200 in 4.71s) | User switched `LLM_MODEL` to `gemini-3.5-flash` in `backend/.env` (mirrored in `backend/.env.example`) |
+| `gemini-3.5-flash` latency above NFR-5 target (8s): 9.64s–70.44s across the 5 checks (temp/max_tokens unset; 30s SDK timeout + 2 retries likely caused 39.7s / 70.4s calls) | Uncapped thinking/output tokens or provider latency / SDK retries | Recorded honestly; consider benchmarking `gemini-2.5-flash` or setting `LLM_MAX_TOKENS` in Phase 6 |
 
 ## Session log
 
@@ -125,3 +139,6 @@ The running record for anyone (person or AI) continuing this project.
 | 2026-12-30 | Completed Phase 0: moved docs to `docs/`, initialized Git, built FastAPI + Vite/React/Vitest skeleton, pinned `requirements.txt`, verified `.gitignore`, `pytest` 10/10, `vitest` 3/3, `vite build`, live `uvicorn` + CORS | Phase 1 (after approval) |
 | 2026-12-30 | Completed Phase 1: installed pinned RAG/PDF packages, updated `architecture.md`, built `schemas.py`/`db.py`/`embeddings.py`/`syllabus.py`/`ingest.py` + endpoints, passed 25/25 unit tests, real tokenizer 256-limit test, and real `uvicorn` stop/restart persistence test with `all-MiniLM-L6-v2` | Phase 2 (after approval) |
 | 2026-12-30 | Pre-Phase-2 verification: added non-existent unit `422`, orphan manual unit reset, notes-before-syllabus + changed-syllabus tests, fixed `UNIT-I` hyphen regex, passed 29/29 tests (incl. `real_model`), matched 4/4 units & 9/9 pages on sample PDFs vs `docs/expected.md`, committed repo | Phase 2 (after approval) |
+| 2026-12-30 | Phase 2 built (not yet committed): installed `langchain-openai==1.8.11`, built `prompts.py`/`llm.py`/`rag.py` + `POST /api/chat`, updated `architecture.md`, passed 46/46 fake-LLM tests, ran `"tune"` retrieval check (16/16 rank-1 Hit@4; 1/4 unanswerable dropped at 0.70) | User creates `backend/.env` → live LLM checks |
+| 2026-12-30 | Phase 2 updates & live checks (not yet committed): history truncation + `max_distance=0.80` (47/47 tests passed); diagnosed `gemini-3.8-flash` 60s+ timeout; switched to `gemini-3.5-flash` (`.env.example` updated); all 5/5 live checks passed | User reviews live results → commit Phase 2 |
+| 2026-12-31 | Phase 2 tightened rule 5 + `gemini-3.5-flash-lite` (not yet committed): passed 47/47 tests; all 5/5 live checks passed in 4.10s–6.23s, 0 retries, 0 unsupported claims | User reviews results → commit Phase 2 |
