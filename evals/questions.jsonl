@@ -1,0 +1,30 @@
+{"question": "What is a DBMS?", "doc": "dbms_notes.pdf", "page": 1, "answerable": true, "split": "report"}
+{"question": "What is data redundancy?", "doc": "dbms_notes.pdf", "page": 1, "answerable": true, "split": "tune"}
+{"question": "Name the three levels of database architecture.", "doc": "dbms_notes.pdf", "page": 2, "answerable": true, "split": "tune"}
+{"question": "What is physical data independence?", "doc": "dbms_notes.pdf", "page": 2, "answerable": true, "split": "report"}
+{"question": "Which shape shows a relationship in an ER diagram?", "doc": "dbms_notes.pdf", "page": 2, "answerable": true, "split": "tune"}
+{"question": "What is a candidate key?", "doc": "dbms_notes.pdf", "page": 3, "answerable": true, "split": "tune"}
+{"question": "Can a primary key be NULL?", "doc": "dbms_notes.pdf", "page": 3, "answerable": true, "split": "report"}
+{"question": "What does a foreign key enforce?", "doc": "dbms_notes.pdf", "page": 3, "answerable": true, "split": "tune"}
+{"question": "Difference between WHERE and HAVING?", "doc": "dbms_notes.pdf", "page": 4, "answerable": true, "split": "tune"}
+{"question": "What does a left outer join return?", "doc": "dbms_notes.pdf", "page": 4, "answerable": true, "split": "report"}
+{"question": "What is a functional dependency?", "doc": "dbms_notes.pdf", "page": 5, "answerable": true, "split": "tune"}
+{"question": "Explain the deletion anomaly.", "doc": "dbms_notes.pdf", "page": 5, "answerable": true, "split": "tune"}
+{"question": "What does 2NF require?", "doc": "dbms_notes.pdf", "page": 6, "answerable": true, "split": "report"}
+{"question": "Which normal form removes transitive dependency?", "doc": "dbms_notes.pdf", "page": 6, "answerable": true, "split": "tune"}
+{"question": "State the condition for BCNF.", "doc": "dbms_notes.pdf", "page": 6, "answerable": true, "split": "tune"}
+{"question": "Expand ACID.", "doc": "dbms_notes.pdf", "page": 7, "answerable": true, "split": "report"}
+{"question": "What are the states of a transaction?", "doc": "dbms_notes.pdf", "page": 7, "answerable": true, "split": "tune"}
+{"question": "What does durability mean?", "doc": "dbms_notes.pdf", "page": 7, "answerable": true, "split": "tune"}
+{"question": "What are the phases of two phase locking?", "doc": "dbms_notes.pdf", "page": 8, "answerable": true, "split": "report"}
+{"question": "How can a deadlock be detected?", "doc": "dbms_notes.pdf", "page": 8, "answerable": true, "split": "tune"}
+{"question": "Why are B+ trees good for range queries?", "doc": "dbms_notes.pdf", "page": 8, "answerable": true, "split": "tune"}
+{"question": "Where does photosynthesis take place?", "doc": "dbms_notes.pdf", "page": 9, "answerable": true, "split": "report"}
+{"question": "Explain atomicity for 2 marks.", "doc": "dbms_notes.pdf", "page": 7, "answerable": true, "split": "tune"}
+{"question": "What is cardinality of a relation?", "doc": "dbms_notes.pdf", "page": 3, "answerable": true, "split": "tune"}
+{"question": "What is database sharding?", "doc": null, "page": null, "answerable": false, "split": "report"}
+{"question": "Explain the CAP theorem.", "doc": null, "page": null, "answerable": false, "split": "tune"}
+{"question": "What is fourth normal form?", "doc": null, "page": null, "answerable": false, "split": "tune"}
+{"question": "How does a hash index work?", "doc": null, "page": null, "answerable": false, "split": "report"}
+{"question": "What is a MongoDB aggregation pipeline?", "doc": null, "page": null, "answerable": false, "split": "tune"}
+{"question": "Who invented the relational model?", "doc": null, "page": null, "answerable": false, "split": "tune"}

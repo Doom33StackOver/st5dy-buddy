@@ -1,0 +1,19 @@
+# Environment files (keep .env.example templates)
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Local runtime and ML data
+data/
+ml/data/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Frontend build
+node_modules/
+dist/
