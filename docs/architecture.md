@@ -194,13 +194,15 @@ APP_ACCESS_TOKEN=      # required before any public deployment
 `FaceLandmarker` options: `runningMode: "VIDEO"`, `numFaces: 1`, `outputFaceBlendshapes: true`, `outputFacialTransformationMatrixes: true`. Process about 5 frames per second using `setInterval` (not `requestAnimationFrame`).
 
 **Phase 4b — Phone detection (browser-only, no hand detection):**
-- `ObjectDetector` with official MediaPipe `efficientdet_lite0` model (`frontend/public/models/efficientdet_lite0.tflite`), `runningMode: "VIDEO"`, `categoryAllowlist: ["cell phone"]`, `scoreThreshold: 0.5` *(tune)*.
+- `ObjectDetector` with official MediaPipe **`int8` EfficientDet-Lite0** model (`frontend/public/models/efficientdet_lite0.tflite`), `runningMode: "VIDEO"`, `categoryAllowlist: ["cell phone"]`, detector `scoreThreshold: 0.2`.
+- Apply the **`0.5`** active threshold *(tune)* inside `phone.js`, so the debug panel still shows weak detections (`0.20–0.49`).
 - Run about **once per second** (`~1000 ms` `setInterval`).
+- During calibration, remember the bounding boxes of any visible stationary phone lying on the desk (`score >= 0.5`), and **ignore detections overlapping those desk positions** (`IoU >= 0.4`) until the phone moves.
 - Keep a sliding window of the last **5 checks**:
-  - Enter `"distracted_phone"` when a cell phone is detected in **3 of the last 5 checks** (overrides `focused_screen` and `focused_writing`).
+  - Enter `"distracted_phone"` when an active (non-desk, `score >= 0.5`) cell phone is detected in **3 of the last 5 checks**. **Overrides every state except `Unknown`** (including screen, writing, away, eyes closed, and absent).
   - Clear `"distracted_phone"` after **3 consecutive misses**.
-- Expose the latest raw phone score in the debug panel.
-- If `ObjectDetector` fails to load or run, **face tracking continues normally** (phone detection degrades gracefully with an optional status note).
+- Expose the latest raw phone score, window count, detector status, and desk-ignored count in the debug panel.
+- If `ObjectDetector` fails to load or run, **face tracking continues normally** (phone detection degrades gracefully).
 
 ### 11.2 Features
 
@@ -231,7 +233,7 @@ Looking down lowers the eyelids and can look like closed eyes. While head-down, 
 | Focused: writing | Down ≥ 15°, \|Δyaw\| ≤ 30°, eyes open | — | "Still writing?" after 3 min |
 | Distracted: away | \|Δyaw\| > 30° or up > 20° | 5 s | Notify |
 | Distracted: eyes | Blink above threshold (0.5 on screen) | 3 s | Notify |
-| Distracted: phone (Phase 4b) | `cell phone` detected in 3 of last 5 checks (~1 Hz) | 3/5 window (clears after 3 misses) | Overrides screen/writing; notify |
+| Distracted: phone (Phase 4b) | `cell phone` (`score ≥ 0.5`, not at calibrated desk spot) in 3 of last 5 checks (~1 Hz) | 3/5 window (clears after 3 misses) | Overrides **all states except Unknown**; notify |
 | Absent | No face | 10 s; **30 s if last seen head-down** | Notify |
 | Unknown | Camera stopped or no readings for over 5 s | — | Don't count as focused or distracted |
 
@@ -245,7 +247,7 @@ Looking down lowers the eyelids and can look like closed eyes. While head-down, 
 
 ### 11.5 Design rule
 
-`rules.js` is a **pure function**: `step(state, {t, face, dyaw, down, blink, phoneDetected?}) → {state, events}`. No camera or UI code inside, so it can be tested with fake readings.
+`rules.js` is a **pure function**: `step(state, {t, face, dyaw, down, blink, phoneActive?}) → {state, events}`. No camera or UI code inside, so it can be tested with fake readings.
 
 ### 11.7 Study timers and session accounting (Phase 5)
 

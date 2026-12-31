@@ -212,4 +212,57 @@ describe("focus tracker rule engine", () => {
     const stopped = stopTracking(started);
     expect(stopped.status).toBe("unknown");
   });
+
+  it("phoneActive overrides every state except Unknown (screen, writing, away, eyes, absent)", () => {
+    // From focused_screen
+    const rScreen = step(createInitialState(), {
+      t: 0, face: true, dyaw: 0, down: 0, blink: 0.1, phoneActive: true,
+    });
+    expect(rScreen.state.status).toBe("distracted_phone");
+    expect(rScreen.events).toEqual([
+      { type: "notify", reason: "phone", startedAt: 0, at: 0 },
+    ]);
+
+    // From focused_writing
+    const rWriting = feed(createInitialState(), [
+      { t: 0, face: true, dyaw: 0, down: 22, blink: 0.1 },
+      { t: 1000, face: true, dyaw: 0, down: 22, blink: 0.1, phoneActive: true },
+    ]);
+    expect(rWriting.state.status).toBe("distracted_phone");
+
+    // From distracted_away
+    const away = feed(
+      createInitialState(),
+      series(0, 5000, 1000, { face: true, dyaw: 45, down: 0, blink: 0.1 })
+    ).state;
+    expect(away.status).toBe("distracted_away");
+    expect(
+      step(away, { t: 6000, face: true, dyaw: 45, down: 0, blink: 0.1, phoneActive: true }).state.status
+    ).toBe("distracted_phone");
+
+    // From distracted_eyes
+    const eyes = feed(
+      createInitialState(),
+      series(0, 3000, 500, { face: true, dyaw: 0, down: 0, blink: 0.8 })
+    ).state;
+    expect(eyes.status).toBe("distracted_eyes");
+    expect(
+      step(eyes, { t: 3500, face: true, dyaw: 0, down: 0, blink: 0.8, phoneActive: true }).state.status
+    ).toBe("distracted_phone");
+
+    // From absent
+    const absent = feed(createInitialState(), [
+      { t: 0, face: true, dyaw: 0, down: 0, blink: 0.1 },
+      ...series(1000, 11000, 1000, { face: false, dyaw: 0, down: 0, blink: 0 }),
+    ]).state;
+    expect(absent.status).toBe("absent");
+    expect(
+      step(absent, { t: 12000, face: false, dyaw: 0, down: 0, blink: 0, phoneActive: true }).state.status
+    ).toBe("distracted_phone");
+
+    // Gap > 5 s STILL becomes Unknown even if phoneActive is true.
+    expect(
+      step(rScreen.state, { t: 7000, face: true, dyaw: 0, down: 0, blink: 0.1, phoneActive: true }).state.status
+    ).toBe("unknown");
+  });
 });

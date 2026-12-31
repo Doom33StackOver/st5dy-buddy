@@ -8,9 +8,9 @@ The running record for anyone (person or AI) continuing this project.
 
 | Item | State |
 |---|---|
-| Stage | Phase 4 built (uncommitted); Phase 4b & Phase 5 timer specs added to docs — planning awaiting approval |
-| Project code | Phase 0–3 pushed (`3a0da74`); Phase 4 built (uncommitted) |
-| Next step | Approve Phase 4b & Phase 5 plan → implement one phase at a time (after webcam test) |
+| Stage | Phase 4b complete & pushed; building Phase 5 |
+| Project code | Phase 0–4b pushed |
+| Next step | Complete Phase 5 (timers, alerts, report) → user test |
 
 ## Decisions from planning
 
@@ -83,7 +83,9 @@ The running record for anyone (person or AI) continuing this project.
 | Phase 3 UI tested by user in real browser | Main flow confirmed working; fixed Syllabus Units `Remove` overflow (title on full-width row) and made chat messages scroll inside viewport |
 | `npm audit --omit=dev` / `npm audit` | 0 production vulnerabilities; 5 dev-only advisories (`@vitest/mocker`, `vitest`, `tinypool`, `parse5`, `jsdom`; all require breaking major upgrades, `--force` skipped) |
 | Phase 3 final suites | Backend `pytest -v` 47/47 (`21.30s`), frontend `vitest run` 21/21 (`2.74s`), `vite build` succeeded (`1.47s`) |
-| Phase 4 focus tracker (`@mediapipe/tasks-vision@1.5.0`, `rules.js`, `features.js`, `camera.js`, `FocusPanel.jsx`) | **9/9 Vitest files, 40/40 tests passed** (`4.84s`, 0 warnings); `pretest`/`prebuild` auto-copied WASM; `vite build` succeeded |
+| Phase 4b phone detection (`int8` EfficientDet-Lite0, `phone.js`, `rules.js`, `camera.js`, `FocusPanel.jsx`) | **11/11 Vitest files, 51/51 tests passed** (`3.47s`); `vite build` succeeded; 5-consecutive-error limit tested |
+| `efficientdet_lite0.tflite` download | Official URL: `https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite` (`4,602,795` bytes, SHA-256 `0720BF247BD76E6594EA28FA9C6F7C5242BE774818997DBBEFFC4DA460C723BB`) |
+| Phase 4b live webcam phone test (desk phone ignored, phone in hand triggers, 3-miss clear, weak scores) | **Passed** (verified manually by user) |
 | `face_landmarker.task` download | Official URL: `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task` (`3,758,596` bytes, SHA-256 `64184E229B263107BC2B804C6625DB1341FF2BB731874B0BCC2FE6544E0BC9FF`) |
 | Automated headless Chrome check | **Not tested** (`DevToolsActivePort` not available in session; user tested UI manually) |
 | Phase 4 live webcam checks (screen, writing, away, eyes closed, absent, 2+ laptop angles, denied permission in browser) | **Passed** (verified manually by user) |
@@ -126,6 +128,7 @@ The running record for anyone (person or AI) continuing this project.
 | Phase 4: commit `face_landmarker.task`, gitignore `frontend/public/wasm/*`, copy WASM automatically via `scripts/copy-wasm.mjs` (`predev`, `pretest`, `prebuild`) | Keeps repo small while ensuring MediaPipe WASM is always in sync |
 | Phase 4: `setInterval` (200 ms) instead of `requestAnimationFrame`; reject calibration if face missing or pitch diff `< 10°`; inline `"Still writing?"` UI button before 30 s timeout; mirrored preview shown during calibration then hidden with toggle; camera stopped on close/unmount/unload | Hidden-tab sampling, reliable calibration, works before Phase 5 notifications |
 | Added Phase 4b (phone detection): MediaPipe `ObjectDetector` + official EfficientDet-Lite0 (`cell phone` only, ~1 Hz, 3-of-5 trigger, 3 misses clear, overrides screen/writing, debug phone score, graceful failure keeps face tracking working) | Catches visible phone use while keeping no hand detection |
+| Phase 4b refinements: `int8` EfficientDet-Lite0; phone overrides **every state except `Unknown`** (incl. away/eyes/absent); detector threshold `0.2` + `phone.js` active threshold `0.5` (shows weak scores in debug); desk phones seen during calibration ignored (`IoU >= 0.4`) until moved | Reduces false positives from stationary desk phones and makes tuning visible |
 | Added Phase 5 study timers: live Studying / Not studying timers (`unknown` & `paused` count in neither), back-dated distraction reconciliation so live totals match saved report, separate `phone_s` & `paused_s` columns in `sessions` | Gives accurate live feedback matching persisted report |
 
 ## Problems found
@@ -140,6 +143,7 @@ The running record for anyone (person or AI) continuing this project.
 | `pymupdf.open(path)` on corrupt PDF locked file on Windows (`WinError 32` on unlink) | OS handle remained held briefly after failed open | Fixed by extracting from `stream=data, filetype="pdf"` in memory before writing to disk |
 | `RecursiveCharacterTextSplitter.from_huggingface_tokenizer` rejected plain `FakeTokenizer` | Enforces `isinstance(tokenizer, PreTrainedTokenizerBase)` | Test `FakeTokenizer` subclasses `PreTrainedTokenizerBase` with `tokenize()` + `encode()` |
 | `huggingface_hub` Windows symlink cache warning | Developer Mode not enabled | Non-blocking warning; caching still works |
+| Phase 4b bug: with no face in preview, badge stayed `Focused: screen` instead of `Absent` after 10 s (console errors not yet supplied by user) | 3 confirmed code causes: (1) `startSamplingLoop` had no `try/catch`; (2) no 5 s watchdog to flip stale status to `Unknown`; (3) `ObjectDetector` called `FilesetResolver.forVisionTasks()` a second time *after* `startSamplingLoop` started (`vision.d.ts` warns against concurrent Emscripten global `Module` init) | Fixed all 3 (shared WASM fileset, sequential init before loops, per-reading `try/catch` + logging, 5 s `Unknown` watchdog, debug `face readings`/`since last reading`/`last error`, `Enable phone detector` toggle). Thresholds unchanged; awaiting user webcam re-test |
 | `syllabus.pdf` initially parsed 0 units (all 9 chunks stayed `unit=0`) | Headings used `UNIT-I:` with hyphen directly after `UNIT`; `_HEADING_RE` required whitespace | Fixed `_HEADING_RE` to allow optional space/hyphen/dash between keyword and numeral; added `UNIT-V:` test; `threshold` and `expected.md` untouched |
 | Sample PDFs located at `backend/data/samples/` instead of `data/samples/` | Prompt referenced `data/samples/` | Used actual location `backend/data/samples/`; not moved |
 | `gemini-3.8-flash` timed out on all live checks (`OpenAIAPIError` 11.65s–82.40s; direct `ReadTimeout` at 60.47s) | Model hanging / overloaded on `generativelanguage.googleapis.com/v1beta/openai/` (`GET /models` returned 200; `gemini-2.5-flash` returned 200 in 4.71s) | User switched `LLM_MODEL` to `gemini-3.5-flash` in `backend/.env` (mirrored in `backend/.env.example`) |
@@ -160,3 +164,5 @@ The running record for anyone (person or AI) continuing this project.
 | 2026-12-31 | Finalized & committed Phase 3: fixed unit card `Remove` overflow & sticky chat scroll, added briefness sentence to rule 5, passed 47/47 backend + 21/21 frontend + `vite build` + live 2/5-mark checks, verified `npm audit --omit=dev` = 0, pushed to `origin/main` | Plan Phase 4 (after approval) |
 | 2026-12-31 | Built Phase 4 (uncommitted): `@mediapipe/tasks-vision@1.5.0`, downloaded `face_landmarker.task`, auto WASM copy + gitignore, pure `rules.js` & `features.js`, `setInterval` `camera.js`, `FocusPanel.jsx` (40/40 Vitest passed, `vite build` passed) | User tests live webcam → commit Phase 4 |
 | 2026-12-31 | Updated `project.md`, `architecture.md`, `phases.md`, `master_prompt.md`, and `memory.md` with Phase 4b (phone detection) and Phase 5 study timer specs; presented combined plan for approval | Wait for user approval |
+| 2026-12-31 | Committed & pushed Phase 4 (`f5772e0`); built Phase 4b (uncommitted): `int8` EfficientDet-Lite0, `phone.js`, desk-phone filter, `0.2`/`0.5` thresholds, phone overrides all except `Unknown`, 47/47 Vitest + `vite build` passed | User tests live webcam phone detection → commit Phase 4b |
+| 2026-12-31 | Phase 4b live-verified by user; fixed WASM init order, 5 s `Unknown` watchdog, per-reading `try/catch`, debug counters, and 5-error limit on phone loop (`51/51` Vitest); committing Phase 4b | Build Phase 5 |

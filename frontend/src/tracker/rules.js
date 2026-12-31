@@ -147,12 +147,25 @@ export function step(state, reading, config = {}) {
   }
 
   next.lastReadingAt = t;
-  const raw = classifyRaw(reading, cfg);
-
-  // Remember whether the student was looking down while their face was still visible.
   if (reading.face) {
     next.lastSeenDown = reading.down >= cfg.writingDownDeg;
   }
+
+  // Phone overrides EVERY state except Unknown (screen, writing, away, eyes, absent).
+  if (reading.phoneActive) {
+    const prevStatus = next.status;
+    next.status = "distracted_phone";
+    next.writingSince = null;
+    next.stillWritingPrompt = false;
+    next.stillWritingAskedAt = null;
+    if (prevStatus !== "distracted_phone") {
+      next.distractionStartAt = t;
+      maybeNotify(next, events, "phone", t, t, cfg);
+    }
+    return { state: next, events };
+  }
+
+  const raw = classifyRaw(reading, cfg);
 
   // First reading after start/stop/reset/gap: lock onto raw candidate immediately.
   if (next.rawCandidate === null) {
