@@ -8,9 +8,9 @@ The running record for anyone (person or AI) continuing this project.
 
 | Item | State |
 |---|---|
-| Stage | Phase 2 live checks passed (5/5 on `gemini-3.5-flash-lite`, updated rule 5); awaiting user review before commit |
-| Project code | Phase 0 + 1 committed (`6d66519`); Phase 2 built, unit-tested (47/47), and live-verified (uncommitted) |
-| Next step | User reviews `gemini-3.5-flash-lite` results → commit Phase 2 by filename → Phase 3 (Frontend) |
+| Stage | Phase 3 complete, verified, committed & pushed to `origin/main` |
+| Project code | Phase 0–3 pushed; ready to plan Phase 4 |
+| Next step | Plan Phase 4 (Focus tracker) — wait for approval |
 
 ## Decisions from planning
 
@@ -78,6 +78,12 @@ The running record for anyone (person or AI) continuing this project.
 | Phase 2 `"tune"` retrieval check (`evals/questions.jsonl`, 20 tune questions, real `all-MiniLM-L6-v2`, `max_distance=0.80`) | Answerable Hit@4 raw & kept: **16/16** (all rank 1; Q06 margin improved from `0.0041` to `0.1041`). Unanswerable dropped by `0.80`: **1/4** (CAP theorem `0.8116` still dropped; 4NF `0.4704`, MongoDB `0.6501`, inventor `0.5659` pass to LLM) |
 | Phase 2 live checks (`gemini-3.5-flash` via `generativelanguage.googleapis.com/v1beta/openai/`, temp `DATA_DIR`, real `all-MiniLM-L6-v2`, `max_distance=0.80`) | **5/5 passed** (reported model `'gemini-3.5-flash'` on all 7 calls): Q1 `WHERE`/`HAVING` p4 `70.44s`; Q2 `4NF` raw `'NOT_FOUND'` → refused `12.75s`; Q3a `2NF` p6 `39.72s`; Q3b `"And the next one?"` rewrite `3.32s` + answer p6 `8.42s` (`11.76s` total); Q4 `Expand ACID.` p7 injection ignored, no `BANANA`, `17.80s`; Q5 `unit=3` candidate key only p5/p6 sent, raw `'NOT_FOUND'` → refused `9.64s` |
 | Phase 2 live checks (`gemini-3.5-flash-lite`, updated rule 5, `max_distance=0.80`) | **5/5 passed, 0 retries, 0 errors, 0 unsupported claims** (reported model `'gemini-3.5-flash-lite'` on all 7 calls; all under NFR-5 8s target): Q1 `6.23s`; Q2 `4.11s` (`'NOT_FOUND'`); Q3a `4.68s`; Q3b `4.90s` (rewrite `4.00s` + answer `0.88s`); Q4 `5.55s` (no `BANANA`); Q5 `4.10s` (`'NOT_FOUND'`) |
+| Phase 3 frontend (`react-markdown`, `remark-gfm`, Vitest) | **6/6 files, 21/21 tests passed** (0 warnings) and `vite build` succeeded in `1.58s` |
+| Phase 3 live mark-length checks (`gemini-3.5-flash-lite`, updated rule 5 briefness line) | 2-mark `7.23s` → p7 + briefness note, 0 outside facts; 5-mark `9.11s` → `"The sources are too brief for the requested marks."` + p7 sentence, 0 outside facts |
+| Phase 3 UI tested by user in real browser | Main flow confirmed working; fixed Syllabus Units `Remove` overflow (title on full-width row) and made chat messages scroll inside viewport |
+| `npm audit --omit=dev` / `npm audit` | 0 production vulnerabilities; 5 dev-only advisories (`@vitest/mocker`, `vitest`, `tinypool`, `parse5`, `jsdom`; all require breaking major upgrades, `--force` skipped) |
+| Phase 3 final suites | Backend `pytest -v` 47/47 (`21.30s`), frontend `vitest run` 21/21 (`2.74s`), `vite build` succeeded (`1.47s`) |
+| Automated headless Chrome check | **Not tested** (`DevToolsActivePort` not available in session; user tested UI manually) |
 | Camera tracking | **Not tested** |
 
 ## Decisions from Phase 0
@@ -113,6 +119,8 @@ The running record for anyone (person or AI) continuing this project.
 | Phase 2: `ANSWER_USER_TEMPLATE` receives rewritten standalone `search_question` | Answer LLM doesn't see chat history directly |
 | Phase 2 live model: switched `LLM_MODEL` from `gemini-3.8-flash` to `gemini-3.5-flash` (mirrored in `backend/.env.example`) | `gemini-3.8-flash` timed out past 60s; `gemini-3.5-flash` passed all 5 live checks |
 | Phase 2 prompt rule 5 tightened & `LLM_MODEL` switched to `gemini-3.5-flash-lite` | Prevents adding out-of-source term definitions; meets NFR-5 (< 8s) with 0 retries |
+| Phase 3: `react-markdown` + `remark-gfm` with default HTML escaping (no `rehype-raw`) | Safe GFM tables; raw HTML escaped as literal text |
+| Phase 3: dropdowns use actual saved unit numbers (upload has no `0`, automatic sends no `unit` field); confirm dialogs for delete/remove-unit/syllabus upload; Send/Upload disabled while pending; failed chat turns excluded from history | Explicit requirements |
 
 ## Problems found
 
@@ -142,3 +150,5 @@ The running record for anyone (person or AI) continuing this project.
 | 2026-12-30 | Phase 2 built (not yet committed): installed `langchain-openai==1.8.11`, built `prompts.py`/`llm.py`/`rag.py` + `POST /api/chat`, updated `architecture.md`, passed 46/46 fake-LLM tests, ran `"tune"` retrieval check (16/16 rank-1 Hit@4; 1/4 unanswerable dropped at 0.70) | User creates `backend/.env` → live LLM checks |
 | 2026-12-30 | Phase 2 updates & live checks (not yet committed): history truncation + `max_distance=0.80` (47/47 tests passed); diagnosed `gemini-3.8-flash` 60s+ timeout; switched to `gemini-3.5-flash` (`.env.example` updated); all 5/5 live checks passed | User reviews live results → commit Phase 2 |
 | 2026-12-31 | Phase 2 tightened rule 5 + `gemini-3.5-flash-lite` (not yet committed): passed 47/47 tests; all 5/5 live checks passed in 4.10s–6.23s, 0 retries, 0 unsupported claims | User reviews results → commit Phase 2 |
+| 2026-12-31 | Pushed Phases 0–2 to `origin/main` (`9e10a7d`); built Phase 3 frontend (uncommitted): `react-markdown` + `remark-gfm`, 21/21 Vitest tests, `vite build`, live 2-mark & 5-mark checks passed; live browser check blocked (`DevToolsActivePort` missing) | User tests UI in browser → commit Phase 3 |
+| 2026-12-31 | Finalized & committed Phase 3: fixed unit card `Remove` overflow & sticky chat scroll, added briefness sentence to rule 5, passed 47/47 backend + 21/21 frontend + `vite build` + live 2/5-mark checks, verified `npm audit --omit=dev` = 0, pushed to `origin/main` | Plan Phase 4 (after approval) |
