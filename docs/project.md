@@ -28,11 +28,11 @@ A college student studying alone on a desktop or laptop browser. Version 1 is si
 | FR-4 | Answer only from the notes, citing file and page |
 | FR-5 | Say "Not found in your notes" when there is no support |
 | FR-6 | Handle follow-up questions |
-| FR-7 | Start, pause and end a study session |
-| FR-8 | Detect looking away, closed eyes and absence from the camera |
-| FR-9 | Treat looking at the screen and writing (head down) as focused |
+| FR-7 | Start, pause and end a study session with live Studying and Not studying timers |
+| FR-8 | Detect looking away, closed eyes, absence and cell phone use from the camera |
+| FR-9 | Treat looking at the screen and writing (head down, no phone) as focused |
 | FR-10 | Send browser notifications, with "Recalibrate" and "I'm studying" buttons |
-| FR-11 | Show a session report (focused, distracted, absent, unknown time) |
+| FR-11 | Show a session report (focused, distracted, phone, absent, unknown, paused time) |
 | FR-12 | List and delete uploaded documents |
 
 ## 4. Non-functional requirements
@@ -60,6 +60,7 @@ Upload syllabus → check units → upload notes → Start session
 | Answer generation | LLM through an API | No |
 | Meaning search | Pretrained embedding model | No |
 | Face landmarks | Pretrained MediaPipe model | No |
+| Phone detection (Phase 4b) | Pretrained MediaPipe EfficientDet-Lite0 (`cell phone` only) | No |
 | Attention rules (baseline) | Hand-written rules | No |
 | Attention classifier (Phase 7) | scikit-learn model | **Yes** |
 
@@ -80,8 +81,8 @@ Scanned or handwritten notes (OCR), DOCX, mobile browsers, multiple users, quizz
 
 | Limitation | Reason |
 |---|---|
-| Phone use on the desk can look like writing | Both are "head down" |
-| The camera estimates attention, not concentration | It sees only face and head |
+| Phone use on the desk can still look like writing if the phone is hidden or below frame | ObjectDetector only catches visible `cell phone` detections in frame |
+| The camera estimates attention, not concentration | It sees only face, head and visible phone |
 | Poor light or a deeply bent head can lose the face | Camera limit |
 | Tracking may pause in a background tab | Browsers throttle hidden pages |
 | `all-MiniLM-L6-v2` is mainly for English | Non-English notes need another model |

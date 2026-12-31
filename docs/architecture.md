@@ -147,7 +147,7 @@ The backend turns `NOT_FOUND` into the friendly message, and removes citation nu
 |---|---|
 | `documents` | id, filename, doc_type, unit (nullable; manual override for an existing unit, cleared to `NULL` if that unit is removed), pages, chunks, uploaded_at |
 | `units` | id, number (`>= 1`; `0` reserved for Unassigned), title, topics_json |
-| `sessions` | id, started_at, ended_at, focused_s, distracted_s, absent_s, unknown_s, alerts |
+| `sessions` | id, started_at, ended_at, focused_s, distracted_s, phone_s, absent_s, unknown_s, paused_s, alerts |
 
 ## 9. API contract
 
@@ -191,7 +191,16 @@ APP_ACCESS_TOKEN=      # required before any public deployment
 
 ### 11.1 Setup
 
-`FaceLandmarker` options: `runningMode: "VIDEO"`, `numFaces: 1`, `outputFaceBlendshapes: true`, `outputFacialTransformationMatrixes: true`. Process about 5 frames per second.
+`FaceLandmarker` options: `runningMode: "VIDEO"`, `numFaces: 1`, `outputFaceBlendshapes: true`, `outputFacialTransformationMatrixes: true`. Process about 5 frames per second using `setInterval` (not `requestAnimationFrame`).
+
+**Phase 4b — Phone detection (browser-only, no hand detection):**
+- `ObjectDetector` with official MediaPipe `efficientdet_lite0` model (`frontend/public/models/efficientdet_lite0.tflite`), `runningMode: "VIDEO"`, `categoryAllowlist: ["cell phone"]`, `scoreThreshold: 0.5` *(tune)*.
+- Run about **once per second** (`~1000 ms` `setInterval`).
+- Keep a sliding window of the last **5 checks**:
+  - Enter `"distracted_phone"` when a cell phone is detected in **3 of the last 5 checks** (overrides `focused_screen` and `focused_writing`).
+  - Clear `"distracted_phone"` after **3 consecutive misses**.
+- Expose the latest raw phone score in the debug panel.
+- If `ObjectDetector` fails to load or run, **face tracking continues normally** (phone detection degrades gracefully with an optional status note).
 
 ### 11.2 Features
 
@@ -222,6 +231,7 @@ Looking down lowers the eyelids and can look like closed eyes. While head-down, 
 | Focused: writing | Down ≥ 15°, \|Δyaw\| ≤ 30°, eyes open | — | "Still writing?" after 3 min |
 | Distracted: away | \|Δyaw\| > 30° or up > 20° | 5 s | Notify |
 | Distracted: eyes | Blink above threshold (0.5 on screen) | 3 s | Notify |
+| Distracted: phone (Phase 4b) | `cell phone` detected in 3 of last 5 checks (~1 Hz) | 3/5 window (clears after 3 misses) | Overrides screen/writing; notify |
 | Absent | No face | 10 s; **30 s if last seen head-down** | Notify |
 | Unknown | Camera stopped or no readings for over 5 s | — | Don't count as focused or distracted |
 
@@ -235,7 +245,17 @@ Looking down lowers the eyelids and can look like closed eyes. While head-down, 
 
 ### 11.5 Design rule
 
-`rules.js` is a **pure function**: `step(state, {t, face, dyaw, down, blink}) → {state, events}`. No camera or UI code inside, so it can be tested with fake readings.
+`rules.js` is a **pure function**: `step(state, {t, face, dyaw, down, blink, phoneDetected?}) → {state, events}`. No camera or UI code inside, so it can be tested with fake readings.
+
+### 11.7 Study timers and session accounting (Phase 5)
+
+- Live timers shown during a session: **Studying** (`focused_screen + focused_writing`) and **Not studying** (`distracted_away + distracted_eyes + distracted_phone + absent`).
+- **Unknown** and **paused** time count in **neither** live timer, and are tracked separately.
+- Controls: **Start**, **Pause / Resume**, and **End** (saves summary via `POST /api/sessions`).
+- When a distraction crosses its time limit, back-date its duration from when the condition started (`distractionStartAt`), adjusting the pending interval cleanly so **live totals match the saved report**.
+- Save `phone_s` separately alongside `focused_s`, `distracted_s` (non-phone distractions), `absent_s`, `unknown_s`, `paused_s`, and `alerts`.
+- Focus score: `focused_s ÷ (focused_s + distracted_s + phone_s + absent_s) × 100` (if denominator is 0, show `"No data"`).
+- All bucket durations sum exactly to `ended_at − started_at` (within rounding precision).
 
 ### 11.6 Browser constraints
 

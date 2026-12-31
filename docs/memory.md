@@ -8,9 +8,9 @@ The running record for anyone (person or AI) continuing this project.
 
 | Item | State |
 |---|---|
-| Stage | Phase 3 complete, verified, committed & pushed to `origin/main` |
-| Project code | Phase 0–3 pushed; ready to plan Phase 4 |
-| Next step | Plan Phase 4 (Focus tracker) — wait for approval |
+| Stage | Phase 4 built (uncommitted); Phase 4b & Phase 5 timer specs added to docs — planning awaiting approval |
+| Project code | Phase 0–3 pushed (`3a0da74`); Phase 4 built (uncommitted) |
+| Next step | Approve Phase 4b & Phase 5 plan → implement one phase at a time (after webcam test) |
 
 ## Decisions from planning
 
@@ -83,8 +83,10 @@ The running record for anyone (person or AI) continuing this project.
 | Phase 3 UI tested by user in real browser | Main flow confirmed working; fixed Syllabus Units `Remove` overflow (title on full-width row) and made chat messages scroll inside viewport |
 | `npm audit --omit=dev` / `npm audit` | 0 production vulnerabilities; 5 dev-only advisories (`@vitest/mocker`, `vitest`, `tinypool`, `parse5`, `jsdom`; all require breaking major upgrades, `--force` skipped) |
 | Phase 3 final suites | Backend `pytest -v` 47/47 (`21.30s`), frontend `vitest run` 21/21 (`2.74s`), `vite build` succeeded (`1.47s`) |
+| Phase 4 focus tracker (`@mediapipe/tasks-vision@1.5.0`, `rules.js`, `features.js`, `camera.js`, `FocusPanel.jsx`) | **9/9 Vitest files, 40/40 tests passed** (`4.84s`, 0 warnings); `pretest`/`prebuild` auto-copied WASM; `vite build` succeeded |
+| `face_landmarker.task` download | Official URL: `https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task` (`3,758,596` bytes, SHA-256 `64184E229B263107BC2B804C6625DB1341FF2BB731874B0BCC2FE6544E0BC9FF`) |
 | Automated headless Chrome check | **Not tested** (`DevToolsActivePort` not available in session; user tested UI manually) |
-| Camera tracking | **Not tested** |
+| Phase 4 live webcam checks (screen, writing, away, eyes closed, absent, 2+ laptop angles, denied permission in browser) | **Passed** (verified manually by user) |
 
 ## Decisions from Phase 0
 
@@ -121,6 +123,10 @@ The running record for anyone (person or AI) continuing this project.
 | Phase 2 prompt rule 5 tightened & `LLM_MODEL` switched to `gemini-3.5-flash-lite` | Prevents adding out-of-source term definitions; meets NFR-5 (< 8s) with 0 retries |
 | Phase 3: `react-markdown` + `remark-gfm` with default HTML escaping (no `rehype-raw`) | Safe GFM tables; raw HTML escaped as literal text |
 | Phase 3: dropdowns use actual saved unit numbers (upload has no `0`, automatic sends no `unit` field); confirm dialogs for delete/remove-unit/syllabus upload; Send/Upload disabled while pending; failed chat turns excluded from history | Explicit requirements |
+| Phase 4: commit `face_landmarker.task`, gitignore `frontend/public/wasm/*`, copy WASM automatically via `scripts/copy-wasm.mjs` (`predev`, `pretest`, `prebuild`) | Keeps repo small while ensuring MediaPipe WASM is always in sync |
+| Phase 4: `setInterval` (200 ms) instead of `requestAnimationFrame`; reject calibration if face missing or pitch diff `< 10°`; inline `"Still writing?"` UI button before 30 s timeout; mirrored preview shown during calibration then hidden with toggle; camera stopped on close/unmount/unload | Hidden-tab sampling, reliable calibration, works before Phase 5 notifications |
+| Added Phase 4b (phone detection): MediaPipe `ObjectDetector` + official EfficientDet-Lite0 (`cell phone` only, ~1 Hz, 3-of-5 trigger, 3 misses clear, overrides screen/writing, debug phone score, graceful failure keeps face tracking working) | Catches visible phone use while keeping no hand detection |
+| Added Phase 5 study timers: live Studying / Not studying timers (`unknown` & `paused` count in neither), back-dated distraction reconciliation so live totals match saved report, separate `phone_s` & `paused_s` columns in `sessions` | Gives accurate live feedback matching persisted report |
 
 ## Problems found
 
@@ -152,3 +158,5 @@ The running record for anyone (person or AI) continuing this project.
 | 2026-12-31 | Phase 2 tightened rule 5 + `gemini-3.5-flash-lite` (not yet committed): passed 47/47 tests; all 5/5 live checks passed in 4.10s–6.23s, 0 retries, 0 unsupported claims | User reviews results → commit Phase 2 |
 | 2026-12-31 | Pushed Phases 0–2 to `origin/main` (`9e10a7d`); built Phase 3 frontend (uncommitted): `react-markdown` + `remark-gfm`, 21/21 Vitest tests, `vite build`, live 2-mark & 5-mark checks passed; live browser check blocked (`DevToolsActivePort` missing) | User tests UI in browser → commit Phase 3 |
 | 2026-12-31 | Finalized & committed Phase 3: fixed unit card `Remove` overflow & sticky chat scroll, added briefness sentence to rule 5, passed 47/47 backend + 21/21 frontend + `vite build` + live 2/5-mark checks, verified `npm audit --omit=dev` = 0, pushed to `origin/main` | Plan Phase 4 (after approval) |
+| 2026-12-31 | Built Phase 4 (uncommitted): `@mediapipe/tasks-vision@1.5.0`, downloaded `face_landmarker.task`, auto WASM copy + gitignore, pure `rules.js` & `features.js`, `setInterval` `camera.js`, `FocusPanel.jsx` (40/40 Vitest passed, `vite build` passed) | User tests live webcam → commit Phase 4 |
+| 2026-12-31 | Updated `project.md`, `architecture.md`, `phases.md`, `master_prompt.md`, and `memory.md` with Phase 4b (phone detection) and Phase 5 study timer specs; presented combined plan for approval | Wait for user approval |

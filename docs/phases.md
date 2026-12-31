@@ -8,8 +8,9 @@ Do one phase at a time. A phase is finished only when every **Done when** item p
 | 1 | Ingestion | Notes indexed |
 | 2 | RAG | Cited answers from the API |
 | 3 | Frontend | Usable web app |
-| 4 | Focus tracker | Correct live states |
-| 5 | Alerts and report | Full study session |
+| 4 | Focus tracker | Correct live face states |
+| 4b | Phone detection | In-browser `cell phone` detection + debug score |
+| 5 | Alerts, timers and report | Full study session with live timers |
 | 6 | Evaluation | Measured quality |
 | 7 | ML model | Trained classifier and comparison |
 | 8 | Release | Docker, CI, demo, report |
@@ -79,21 +80,34 @@ Do one phase at a time. A phase is finished only when every **Done when** item p
 **Prompt**
 > Do Phase 4 following architecture.md section 11. Write rules.js and its tests first, then connect the camera. No hand detection. Add a debug panel showing dyaw, dpitch, blink and state.
 
-## Phase 5: Alerts and session report
+## Phase 4b: Phone detection
 
-**Tasks:** start/pause/end, notifications, cooldown, "Still writing?", "I'm studying", "Recalibrate", session saving and report.
+**Tasks:** add MediaPipe `ObjectDetector` with official EfficientDet-Lite0 (`cell phone` only, ~1 Hz in the browser, no hand detection), 3-of-5 sliding window to enter `"Distracted: phone"`, 3 consecutive misses to clear, override screen/writing, show phone score in debug panel, keep face tracking running if the model fails to load.
 
-> **Focus score (%) = focused ÷ (focused + distracted + absent) × 100**
+**Done when**
+- [ ] Unit tests cover 3-of-5 trigger, overriding screen/writing, clearing after 3 misses, and graceful load failure
+- [ ] Debug panel shows live phone score and detection status
+- [ ] Manual webcam test confirms phone held in view triggers `"Distracted: phone"` and clears after removal
+
+**Prompt**
+> Do Phase 4b following architecture.md section 11. No hand detection. Video stays in the browser. Keep face tracking working if ObjectDetector fails to load.
+
+## Phase 5: Alerts, study timers and session report
+
+**Tasks:** start/pause/end, **live Studying and Not studying timers** (`unknown` and `paused` count in neither), back-dated distraction accounting so live totals match the saved report, separate `phone_s` storage, notifications, cooldown, "Still writing?", "I'm studying", "Recalibrate", session saving (`POST`/`GET /api/sessions`) and report.
+
+> **Focus score (%) = focused ÷ (focused + distracted + phone + absent) × 100**
 
 If the denominator is 0, show "No data". Unknown and paused time are excluded.
 
 **Done when**
 - [ ] Alerts respect the 60 s cooldown
+- [ ] Live Studying / Not studying totals match the saved report, including back-dated distractions and separate `phone_s`
 - [ ] Report times add up to the session length (including paused and unknown)
 - [ ] Behaviour in a background tab is tested and written down
 
 **Prompt**
-> Do Phase 5. Store only summary numbers for a session. Test timing with fake clocks.
+> Do Phase 5. Store only summary numbers for a session (including phone_s and paused_s). Test timing with fake clocks.
 
 ## Phase 6: Evaluation
 

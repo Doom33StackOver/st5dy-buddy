@@ -4,12 +4,17 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "copy-wasm": "node scripts/copy-wasm.mjs",
+    "predev": "node scripts/copy-wasm.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-wasm.mjs",
     "build": "vite build",
     "preview": "vite preview",
+    "pretest": "node scripts/copy-wasm.mjs",
     "test": "vitest run"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.5.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-markdown": "^10.1.0",

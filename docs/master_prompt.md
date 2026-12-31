@@ -26,7 +26,7 @@ gaps instead of guessing.
 - Embeddings: all-MiniLM-L6-v2
 - PDF: pymupdf used directly. Never use langchain-community (sunset).
 - LLM: OpenAI-compatible API set by LLM_API_KEY, LLM_BASE_URL, LLM_MODEL
-- Camera: MediaPipe Face Landmarker in the browser
+- Camera: MediaPipe Face Landmarker + ObjectDetector (EfficientDet-Lite0, `cell phone` only, Phase 4b) in the browser
 - ML: scikit-learn
 </stack>
 
@@ -43,16 +43,21 @@ gaps instead of guessing.
 </rag_spec>
 
 <focus_spec>
-Face only. No hand or object detection.
+Face + cell phone only. No hand detection.
 - Calibrate: look at screen 3 s, then look down 3 s. Angles are relative.
 - Focused: looking at the screen (yaw within 30 degrees), or head down 15
-  degrees or more with eyes open (assumed writing).
+  degrees or more with eyes open (assumed writing), with no phone detected.
 - Ask "Still writing?" after 3 minutes head down; no reply in 30 s counts
   as distracted.
 - Distracted: looking sideways (over 30 degrees) or up (over 20) for 5 s;
-  eyes closed for 3 s.
+  eyes closed for 3 s; cell phone detected (Phase 4b: EfficientDet-Lite0,
+  `cell phone` only, ~1 Hz, 3 of last 5 checks, clears after 3 misses,
+  overrides screen/writing; face tracking keeps working if model fails).
 - Absent: no face for 10 s, or 30 s if last seen head down.
 - Unknown: camera stopped or no readings; counts as neither.
+- Live Studying and Not studying timers (Phase 5): Unknown and paused count
+  in neither; live totals match the saved report including back-dated
+  distractions; save `phone_s` separately.
 - Ignore breaks under 1 s. Wait 60 s between notifications.
 - Provide "Recalibrate" and "I'm studying" buttons.
 - Looking down lowers eyelids: use a calibrated blink threshold, or disable
@@ -78,8 +83,8 @@ Compare with the rules using macro-F1 and use the model only if it is better.
 
 <workflow>
 Work through phases.md, one phase at a time: 0 setup, 1 ingestion, 2 RAG,
-3 frontend, 4 focus tracker, 5 alerts and report, 6 evaluation, 7 ML model,
-8 release.
+3 frontend, 4 focus tracker, 4b phone detection, 5 alerts/timers/report,
+6 evaluation, 7 ML model, 8 release.
 
 For each phase:
 1. Give the plan: files, functions, tests, risks.

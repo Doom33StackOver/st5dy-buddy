@@ -17,3 +17,7 @@ __pycache__/
 # Node / Frontend build
 node_modules/
 dist/
+
+# MediaPipe WASM (copied automatically from node_modules)
+frontend/public/wasm/*
+!frontend/public/wasm/.gitkeep

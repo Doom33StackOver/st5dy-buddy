@@ -10,6 +10,7 @@ import {
 } from "./api/client.js";
 import ChatPanel from "./components/ChatPanel.jsx";
 import DocumentPanel from "./components/DocumentPanel.jsx";
+import FocusPanel from "./components/FocusPanel.jsx";
 import HealthBadge from "./components/HealthBadge.jsx";
 import UnitEditor from "./components/UnitEditor.jsx";
 
@@ -205,6 +206,7 @@ export default function App() {
 
       <main className="layout">
         <aside className="sidebar">
+          <FocusPanel />
           <DocumentPanel
             documents={documents}
             units={units}
